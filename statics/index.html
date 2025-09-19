@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dijkstra Pathfinder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#3b82f6",
+              secondary: "#64748b",
+              success: "#22c55e",
+              info: "#06b6d4",
+              warning: "#f59e0b",
+              danger: "#ef4444",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Custom select arrow styling */
+      select.appearance-none {
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 16px 16px;
+      }
+
+      select.appearance-none:focus {
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+      }
+    </style>
+    <script
+      type="text/javascript"
+      src="https://unpkg.com/vis-network@9.1.2/dist/vis-network.min.js"
+    ></script>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+      <div class="text-center mb-12">
+        <h1 class="text-4xl font-bold text-gray-800 mb-4">
+          Dijkstra Pathfinder
+        </h1>
+        <p class="text-xl text-gray-600">
+          Create your graph and find the shortest path using Dijkstra's
+          algorithm
+        </p>
+      </div>
+
+      <!-- Add Nodes Section -->
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">Add Nodes</h2>
+        <div class="flex gap-3 mb-6">
+          <input
+            class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+            type="text"
+            id="node-input"
+            placeholder="Enter node name"
+          />
+          <button
+            id="add-node-button"
+            class="px-6 py-3 bg-info text-white rounded-lg hover:bg-cyan-600 transition-colors flex items-center gap-2 font-medium"
+          >
+            <i class="fas fa-plus"></i>
+            Add Node
+          </button>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <span class="font-semibold text-gray-700 block mb-3">Nodes:</span>
+          <div id="nodes-list" class="flex flex-wrap gap-2 min-h-[2rem]"></div>
+        </div>
+      </div>
+
+      <!-- Add Connections Section -->
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+          Add Connections
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >From:</label
+            >
+            <select
+              id="edge-from"
+              class="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all appearance-none bg-white"
+            >
+              <option value="">Select node</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >To:</label
+            >
+            <select
+              id="edge-to"
+              class="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all appearance-none bg-white"
+            >
+              <option value="">Select node</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Distance:</label
+            >
+            <input
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+              type="number"
+              id="edge-distance"
+              placeholder="Distance"
+              min="0"
+              step="0.1"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              id="add-edge-button"
+              class="w-full px-6 py-3 bg-success text-white rounded-lg hover:bg-green-600 transition-colors flex items-center justify-center gap-2 font-medium"
+            >
+              <i class="fas fa-link"></i>
+              Add Connection
+            </button>
+          </div>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <span class="font-semibold text-gray-700 block mb-3"
+            >Connections:</span
+          >
+          <ul id="edges-list" class="space-y-2"></ul>
+        </div>
+      </div>
+
+      <!-- Find Shortest Path Section -->
+      <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">
+          Find Shortest Path
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Start Node:</label
+            >
+            <select
+              id="start-node"
+              class="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all appearance-none bg-white"
+            >
+              <option value="">Select start node</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >End Node:</label
+            >
+            <select
+              id="end-node"
+              class="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all appearance-none bg-white"
+            >
+              <option value="">Select end node</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button
+              id="solve-button"
+              class="w-full px-8 py-3 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 font-medium text-lg"
+            >
+              <i class="fas fa-route"></i>
+              Find Path
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="result-text"
+          class="text-lg font-semibold text-center text-gray-700 mb-4"
+        ></div>
+
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            id="mynetwork"
+            class="w-full h-96 border border-gray-200 rounded-lg bg-white"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+      <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <div class="flex flex-col md:flex-row justify-between items-center">
+          <div class="text-gray-600 mb-4 md:mb-0">
+            <p class="text-sm">
+              Built with <span class="text-red-500">❤️</span> using
+              <a
+                href="https://golang.org/"
+                target="_blank"
+                class="font-semibold text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                Go
+              </a>
+              and
+              <a
+                href="https://tailwindcss.com/"
+                target="_blank"
+                class="font-semibold text-cyan-600 hover:text-cyan-700 transition-colors"
+              >
+                Tailwind CSS
+              </a>
+            </p>
+          </div>
+          <div class="text-gray-600">
+            <p class="text-sm">
+              Created by
+              <a
+                href="https://github.com/TheJisus28"
+                target="_blank"
+                class="font-semibold text-gray-800 hover:text-primary transition-colors"
+              >
+                Jesús Carrascal
+              </a>
+              <span class="mx-2">•</span>
+              <a
+                href="https://github.com/TheJisus28/dijkstra-pathfinder"
+                target="_blank"
+                class="text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                <i class="fab fa-github"></i> View on GitHub
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
